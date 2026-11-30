@@ -1730,9 +1730,8 @@ local function edit_taxation(taxation)
 
 end
 
--- Ranges in tiles once a ranges block is applied, for getSiegeRanges and getBowRanges.
-local applied_siege_ranges
-local applied_bow_ranges
+-- Ranges in tiles by native unit kind once a ranges block is applied.
+local applied_ranges
 
 local function edit_ranges(ranges)
   local archer_range = ranges["archer_range"]
@@ -1895,8 +1894,9 @@ local function edit_ranges(ranges)
 
   core.writeCodeSmallInteger(at.scan_range_addr_towerbal_1 + 8, towerbal_range*8)
   core.writeCodeSmallInteger(at.scan_range_addr_towerbal_2 + 8, towerbal_range*8)
-  applied_siege_ranges = { catapult = catapult_range, trebuchet = treb_range, fire_ballista = fbal_range }
-  applied_bow_ranges = { [22] = archer_range, [70] = arabbow_range, [74] = horse_archer_range }
+  applied_ranges = { [22] = archer_range, [23] = xbow_range, [70] = arabbow_range, [72] = slinger_range,
+    [74] = horse_archer_range, [76] = firethrower_range, [39] = catapult_range, [40] = treb_range,
+    [41] = mangonel_range, [61] = towerbal_range, [77] = fbal_range }
 end
 
 local function edit_projectiles(projectiles)
@@ -2097,14 +2097,23 @@ end
 
 -- The siege ranges this module applied, or nil when the game's own ranges apply.
 namespace.getSiegeRanges = function(self)
-  local r = applied_siege_ranges
-  return r and { catapult = r.catapult, trebuchet = r.trebuchet, fire_ballista = r.fire_ballista }
+  local r = applied_ranges
+  return r and { catapult = r[39], trebuchet = r[40], fire_ballista = r[77] }
 end
 
 -- Bow ranges in tiles by native unit kind, or nil when the game's own ranges apply.
 namespace.getBowRanges = function(self)
-  local r = applied_bow_ranges
+  local r = applied_ranges
   return r and { [22] = r[22], [70] = r[70], [74] = r[74] }
 end
 
-return namespace, { public = { "getSiegeRanges", "getBowRanges" } }
+-- Every range of the ranges block in tiles by native unit kind (22, 23, 70, 72, 74, 76, 39, 40,
+-- 41, 61, 77), or nil when the game's own ranges apply.
+namespace.getUnitRanges = function(self)
+  if not applied_ranges then return nil end
+  local copy = {}
+  for kind, range in pairs(applied_ranges) do copy[kind] = range end
+  return copy
+end
+
+return namespace, { public = { "getSiegeRanges", "getBowRanges", "getUnitRanges" } }
